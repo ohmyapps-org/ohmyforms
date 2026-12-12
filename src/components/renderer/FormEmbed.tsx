@@ -74,7 +74,8 @@ export function FormEmbed({ form, onSubmit, preview = false }: FormEmbedProps) {
 
     setSubmitting(true);
     setSubmitError(null);
-    api.submitResponse(form.id, values)
+    api
+      .submitResponse(form.id, values)
       .then(() => {
         if (form.redirectUrl) {
           window.location.href = form.redirectUrl;
@@ -189,13 +190,11 @@ export function FormEmbed({ form, onSubmit, preview = false }: FormEmbedProps) {
             className="mt-8 px-6 py-2.5 rounded-input text-sm font-normal text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: accentColor }}
           >
-            {submitting ? "Submitting..." : (form.submitLabel || "Submit")}
+            {submitting ? "Submitting..." : form.submitLabel || "Submit"}
           </button>
         )}
 
-        {submitError && (
-          <p className="mt-3 text-sm text-red-500">{submitError}</p>
-        )}
+        {submitError && <p className="mt-3 text-sm text-red-500">{submitError}</p>}
 
         {preview && (
           <div className="mt-8">

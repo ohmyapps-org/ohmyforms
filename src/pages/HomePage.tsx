@@ -68,11 +68,7 @@ export function HomePage() {
         ) : forms.length === 0 ? (
           <WelcomeHero onCreate={handleCreate} />
         ) : (
-          <FormsList
-            forms={[...forms]}
-            onNavigate={navigate}
-            onCreate={handleCreate}
-          />
+          <FormsList forms={[...forms]} onNavigate={navigate} onCreate={handleCreate} />
         )}
       </main>
 

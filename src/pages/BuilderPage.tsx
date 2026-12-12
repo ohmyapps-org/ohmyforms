@@ -84,7 +84,8 @@ export function BuilderPage() {
   useEffect(() => {
     if (form || !formId) return;
     setLoadingFromApi(true);
-    api.getForm(formId)
+    api
+      .getForm(formId)
       .then((f) => {
         // Directly insert into zustand store (createForm generates new ID, updateForm only updates existing)
         useFormStore.setState((s) => ({
@@ -101,7 +102,8 @@ export function BuilderPage() {
   useEffect(() => {
     if (tab === "responses" && formId) {
       setLoadingResponses(true);
-      api.getResponses(formId)
+      api
+        .getResponses(formId)
         .then(setResponses)
         .catch(() => setResponses([]))
         .finally(() => setLoadingResponses(false));
@@ -502,12 +504,12 @@ export function BuilderPage() {
                   <p className="text-navy/40 font-light text-sm">Loading responses...</p>
                 </div>
               ) : (
-              <ResponseTable
-                form={form}
-                responses={responses}
-                onDelete={handleDeleteResponse}
-                onClear={handleClearResponses}
-              />
+                <ResponseTable
+                  form={form}
+                  responses={responses}
+                  onDelete={handleDeleteResponse}
+                  onClear={handleClearResponses}
+                />
               )}
             </div>
           )}

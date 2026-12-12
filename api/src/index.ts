@@ -71,9 +71,7 @@ const app = new Elysia()
 
   .get("/api/forms", async () => {
     const forms = await readForms();
-    return Object.values(forms).sort(
-      (a: any, b: any) => (a.updatedAt < b.updatedAt ? 1 : -1),
-    );
+    return Object.values(forms).sort((a: any, b: any) => (a.updatedAt < b.updatedAt ? 1 : -1));
   })
 
   .get("/api/form/:id", async ({ params: { id }, set }) => {
@@ -166,9 +164,7 @@ const app = new Elysia()
       return { error: "Form not found" };
     }
     const responses = await readResponses(id);
-    return responses.sort(
-      (a: any, b: any) => (a.submittedAt < b.submittedAt ? 1 : -1),
-    );
+    return responses.sort((a: any, b: any) => (a.submittedAt < b.submittedAt ? 1 : -1));
   })
 
   .delete("/api/form/:id/responses/:responseId", async ({ params: { id, responseId }, set }) => {
