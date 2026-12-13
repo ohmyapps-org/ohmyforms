@@ -61,9 +61,7 @@ export const api = {
   },
 
   async getResponses(formId: string): Promise<FormResponse[]> {
-    return handleResponse<FormResponse[]>(
-      await fetch(`${BASE}/form/${formId}/responses`),
-    );
+    return handleResponse<FormResponse[]>(await fetch(`${BASE}/form/${formId}/responses`));
   },
 
   async deleteResponse(formId: string, responseId: string): Promise<void> {

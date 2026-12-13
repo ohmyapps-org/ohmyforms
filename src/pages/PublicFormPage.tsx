@@ -11,7 +11,6 @@ export function PublicFormPage() {
 
   useEffect(() => {
     if (!formId) return;
-    setLoading(true);
     api
       .getForm(formId)
       .then(setForm)

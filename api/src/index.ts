@@ -10,6 +10,20 @@ const PORT = parseInt(process.env.PORT || "3002", 10);
 const FORMS_FILE = path.join(DATA_DIR, "forms.json");
 const RESPONSES_DIR = path.join(DATA_DIR, "responses");
 
+interface StoredForm {
+  id: string;
+  title: string;
+  updatedAt: string;
+  [key: string]: unknown;
+}
+
+interface StoredResponse {
+  id: string;
+  formId: string;
+  submittedAt: string;
+  data: Record<string, unknown>;
+}
+
 async function ensureDir() {
   await mkdir(DATA_DIR, { recursive: true });
   await mkdir(RESPONSES_DIR, { recursive: true });
@@ -18,7 +32,7 @@ async function ensureDir() {
   }
 }
 
-async function readForms(): Promise<Record<string, any>> {
+async function readForms(): Promise<Record<string, StoredForm>> {
   try {
     const raw = await readFile(FORMS_FILE, "utf-8");
     return JSON.parse(raw);
@@ -27,11 +41,11 @@ async function readForms(): Promise<Record<string, any>> {
   }
 }
 
-async function writeForms(forms: Record<string, any>) {
+async function writeForms(forms: Record<string, StoredForm>) {
   await writeFile(FORMS_FILE, JSON.stringify(forms, null, 2), "utf-8");
 }
 
-async function readResponses(formId: string): Promise<any[]> {
+async function readResponses(formId: string): Promise<StoredResponse[]> {
   const file = path.join(RESPONSES_DIR, `${formId}.json`);
   try {
     const raw = await readFile(file, "utf-8");
@@ -41,7 +55,7 @@ async function readResponses(formId: string): Promise<any[]> {
   }
 }
 
-async function writeResponses(formId: string, responses: any[]) {
+async function writeResponses(formId: string, responses: StoredResponse[]) {
   const file = path.join(RESPONSES_DIR, `${formId}.json`);
   await writeFile(file, JSON.stringify(responses, null, 2), "utf-8");
 }
@@ -62,18 +76,16 @@ function now(): string {
 
 await ensureDir();
 
-const app = new Elysia()
+export const app = new Elysia()
   .use(cors())
   .onError(({ code, error }) => {
     console.error(`[${code}] ${error}`);
-    return { error: error.message };
+    return { error: error instanceof Error ? error.message : String(error) };
   })
 
   .get("/api/forms", async () => {
     const forms = await readForms();
-    return Object.values(forms).sort(
-      (a: any, b: any) => (a.updatedAt < b.updatedAt ? 1 : -1),
-    );
+    return Object.values(forms).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
   })
 
   .get("/api/form/:id", async ({ params: { id }, set }) => {
@@ -86,15 +98,14 @@ const app = new Elysia()
     return form;
   })
 
-  .post("/api/form", async ({ body, set }: any) => {
-    const { title, ...rest } = body || {};
+  .post("/api/form", async ({ body, set }) => {
+    const { title, ...rest } = (body ?? {}) as { title?: unknown } & Record<string, unknown>;
     if (!title || typeof title !== "string") {
       set.status = 400;
       return { error: "Title is required" };
     }
     const id = nanoid();
     const form = {
-      id,
       title,
       submitLabel: "Submit",
       successMessage: "Thank you. Your response has been recorded.",
@@ -111,7 +122,7 @@ const app = new Elysia()
     return form;
   })
 
-  .put("/api/form/:id", async ({ params: { id }, body, set }: any) => {
+  .put("/api/form/:id", async ({ params: { id }, body, set }) => {
     const forms = await readForms();
     if (!forms[id]) {
       set.status = 404;
@@ -119,7 +130,7 @@ const app = new Elysia()
     }
     const updated = {
       ...forms[id],
-      ...body,
+      ...((body ?? {}) as Record<string, unknown>),
       id,
       updatedAt: now(),
     };
@@ -139,14 +150,15 @@ const app = new Elysia()
     return { success: true };
   })
 
-  .post("/api/form/:id/submit", async ({ params: { id }, body, set }: any) => {
+  .post("/api/form/:id/submit", async ({ params: { id }, body, set }) => {
     const forms = await readForms();
     const form = forms[id];
     if (!form) {
       set.status = 404;
       return { error: "Form not found" };
     }
-    const data = body?.data || body || {};
+    const payload = (body ?? {}) as { data?: unknown } & Record<string, unknown>;
+    const data = (payload.data || payload) as Record<string, unknown>;
     const response = {
       id: nanoid(),
       formId: id,
@@ -166,14 +178,12 @@ const app = new Elysia()
       return { error: "Form not found" };
     }
     const responses = await readResponses(id);
-    return responses.sort(
-      (a: any, b: any) => (a.submittedAt < b.submittedAt ? 1 : -1),
-    );
+    return responses.sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1));
   })
 
   .delete("/api/form/:id/responses/:responseId", async ({ params: { id, responseId }, set }) => {
     const responses = await readResponses(id);
-    const idx = responses.findIndex((r: any) => r.id === responseId);
+    const idx = responses.findIndex((r) => r.id === responseId);
     if (idx === -1) {
       set.status = 404;
       return { error: "Response not found" };

@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useFormStore } from "../store/formStore";
 import type { AddableBlockType } from "../store/formStore";
-import type { FormBlock } from "../types/form";
+import type { FormBlock, FormResponse } from "../types/form";
 import { FieldTypePicker } from "../components/builder/FieldTypePicker";
 import { FieldCard } from "../components/builder/FieldCard";
 import { FieldSettingsPanel } from "../components/builder/FieldSettingsPanel";
@@ -51,7 +51,7 @@ export function BuilderPage() {
   const reorderBlocks = useFormStore((s) => s.reorderBlocks);
   const duplicateBlock = useFormStore((s) => s.duplicateBlock);
 
-  const [responses, setResponses] = useState<any[]>([]);
+  const [responses, setResponses] = useState<FormResponse[]>([]);
   const [loadingResponses, setLoadingResponses] = useState(false);
 
   const [tab, setTab] = useState<Tab>("build");
@@ -78,13 +78,13 @@ export function BuilderPage() {
 
   const allBlocksInForm: FormBlock[] = form?.sections.flatMap((s) => s.blocks) ?? [];
 
-  const [loadingFromApi, setLoadingFromApi] = useState(false);
+  const [loadingFromApi, setLoadingFromApi] = useState(() => !form && !!formId);
 
   // Fetch form from API if not in local store
   useEffect(() => {
     if (form || !formId) return;
-    setLoadingFromApi(true);
-    api.getForm(formId)
+    api
+      .getForm(formId)
       .then((f) => {
         // Directly insert into zustand store (createForm generates new ID, updateForm only updates existing)
         useFormStore.setState((s) => ({
@@ -100,8 +100,8 @@ export function BuilderPage() {
   // Load responses from API when switching to responses tab
   useEffect(() => {
     if (tab === "responses" && formId) {
-      setLoadingResponses(true);
-      api.getResponses(formId)
+      api
+        .getResponses(formId)
         .then(setResponses)
         .catch(() => setResponses([]))
         .finally(() => setLoadingResponses(false));
@@ -226,7 +226,10 @@ export function BuilderPage() {
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                if (t.id === "responses") setLoadingResponses(true);
+              }}
               className={[
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-input text-sm transition-colors",
                 tab === t.id
@@ -343,15 +346,14 @@ export function BuilderPage() {
                       {isExpanded && section.blocks.length > 0 && (
                         <div className="ml-5 mt-0.5 mb-1 flex flex-col gap-0.5">
                           {section.blocks.map((block) => {
-                            const b = block as any;
                             const label =
-                              "label" in b
-                                ? b.label
-                                : b.type === "banner"
-                                  ? "Banner"
-                                  : b.type === "explainer"
-                                    ? "Explainer"
-                                    : b.type;
+                              block.type === "banner"
+                                ? "Banner"
+                                : block.type === "explainer"
+                                  ? "Explainer"
+                                  : "label" in block
+                                    ? block.label
+                                    : "Block";
                             return (
                               <button
                                 key={block.id}
@@ -502,12 +504,12 @@ export function BuilderPage() {
                   <p className="text-navy/40 font-light text-sm">Loading responses...</p>
                 </div>
               ) : (
-              <ResponseTable
-                form={form}
-                responses={responses}
-                onDelete={handleDeleteResponse}
-                onClear={handleClearResponses}
-              />
+                <ResponseTable
+                  form={form}
+                  responses={responses}
+                  onDelete={handleDeleteResponse}
+                  onClear={handleClearResponses}
+                />
               )}
             </div>
           )}
