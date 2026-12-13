@@ -13,7 +13,6 @@ export function ResponsesPage() {
 
   useEffect(() => {
     if (!formId) return;
-    setLoading(true);
     Promise.all([api.getForm(formId), api.getResponses(formId)])
       .then(([f, r]) => {
         setForm(f);

@@ -14,20 +14,22 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
 
-  async function loadForms() {
-    setLoading(true);
-    try {
-      const list = await api.listForms();
-      setForms(list);
-    } catch {
-      // silently fail, forms will be empty
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadForms();
+    let cancelled = false;
+    api
+      .listForms()
+      .then((list) => {
+        if (!cancelled) setForms(list);
+      })
+      .catch(() => {
+        // silently fail, forms will be empty
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function handleCreate() {
